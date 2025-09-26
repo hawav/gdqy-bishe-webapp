@@ -1,4 +1,4 @@
-import { dial, type DialControllerState } from '@/services/dialService'
+import { dial, type DialControllerState, type Finger } from '@/services/dialService'
 import { defineStore, storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { useProfileStore } from './profileStore';
@@ -78,8 +78,8 @@ export const useDialStore = defineStore('dial', () => {
 
 
     const key0 = computed(() => (key.value & (1 << 0)) !== 0);
-    const key1 = computed(() => (key.value & (1 << 1)) !== 0);
-    const key2 = computed(() => (key.value & (1 << 2)) !== 0);
+    const key_index = computed(() => (key.value & (1 << 1)) !== 0);
+    const key_middle = computed(() => (key.value & (1 << 2)) !== 0);
     const key3 = computed(() => (key.value & (1 << 3)) !== 0);
     const key4 = computed(() => (key.value & (1 << 4)) !== 0);
     const key_num = computed(() => {
@@ -100,12 +100,23 @@ export const useDialStore = defineStore('dial', () => {
     function updateState(state: DialControllerState) {
         dialState.value = state;
     }
-    function setKeyDown(k: number) {
+
+    function setKeyDown(f: Finger) {
+        let k = 0;
+        switch (f) {
+            case 'index': k = 1; break;
+            case 'middle': k = 2; break;
+        }
         key.value |= 1 << k
         imprint.value |= 1 << k
     }
-    function setKeyUp(k: number) {
-        key.value &= ~(1 << k)
+    function setKeyUp(f: Finger) {
+        let k = 0;
+        switch (f) {
+            case 'index': k = 1; break;
+            case 'middle': k = 2; break;
+        }
+        key.value &= ~(1 << k);
     }
     function setForceFn(fn: (force: number) => number) {
         forceFn.value = fn
@@ -119,8 +130,8 @@ export const useDialStore = defineStore('dial', () => {
         return (pos.value - left) / (right - left)
     });
 
-    const context = ref<(null | string)[]>([null, null]); // [主轴 context, 辅助轴 context]
-    const setContext = (mainAxis: string, auxAxis: string) => context.value = [mainAxis, auxAxis];
+    const context = ref<null | string>(null);
+    const setContext = (axis: string) => context.value = axis;
 
     return {
         pos,
@@ -132,8 +143,8 @@ export const useDialStore = defineStore('dial', () => {
         boundaryFn,
         forceFnWithBoundary,
         key0,
-        key1,
-        key2,
+        key_index,
+        key_middle,
         key3,
         key4,
         key_num,
@@ -144,7 +155,7 @@ export const useDialStore = defineStore('dial', () => {
         setKeyUp,
         setForceFn,
         context,
-        useContext: setContext,
+        setContext,
     }
 })
 

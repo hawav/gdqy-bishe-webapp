@@ -54,7 +54,7 @@ interface Mark {
 type Marks = Record<number, Mark | string>
 
 const dialStore = useDialStore();
-const { pos, adjusted, key0, key1, key2, key3, key4 } = storeToRefs(dialStore);
+const { pos, adjusted, key0, key_index: key1, key_middle: key2, key3, key4 } = storeToRefs(dialStore);
 
 const selected = ref(0);
 

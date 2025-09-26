@@ -1,20 +1,11 @@
 <template>
-    <span :class="{ finger: true, pressed: isFingerPressed }">{{ getFingerName() }}</span>
+    <span :class="{ finger: true, pressed }">{{ getFingerName() }}</span>
 </template>
 
 <script setup lang="ts">
-import { useDialContext } from '@/services/dialContext';
 import type { Finger } from '@/services/dialService';
-import { computed } from 'vue';
 
-const { finger, context } = defineProps<{ finger: Finger, context: string }>();
-
-const { key_index, key_middle } = useDialContext(context);
-
-const isFingerPressed = computed(() => ({
-    'index': key_index.value,
-    'middle': key_middle.value,
-}[finger]));
+const { finger, pressed } = defineProps<{ finger: Finger, pressed: boolean }>();
 
 function getFingerName() {
     return {
@@ -22,7 +13,6 @@ function getFingerName() {
         'middle': '中指',
     }[finger] || finger
 }
-
 </script>
 
 <style scoped>

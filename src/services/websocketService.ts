@@ -1,8 +1,9 @@
 import type { DialStore } from "@/stores/dialStore";
 import { type WebSocketStore } from "@/stores/websocketStore";
-import { dial, type DialControllerState } from "./dialService";
+import { dial, type DialControllerState, type Finger } from "./dialService";
 import { EventBus } from "./eventbus";
 import config from "@/config";
+import { handleWebSocketMessage } from "@/handlers/websocket";
 
 type Event = 'connected';
 type Handlers = {
@@ -52,6 +53,8 @@ export class WebSocketService {
         };
 
         this.socket.onmessage = (event) => {
+            handleWebSocketMessage(event.data);
+
             const [cmd, data] = event.data.split(':') as string[];
             switch (cmd) {
                 case 'p':
@@ -63,18 +66,26 @@ export class WebSocketService {
                         }
                         break;
                     }
+                case 'd': {
+                    // d:i
+                    this.dialStore.setKeyDown(data as Finger);
+                    break;
+                }
+                case 'u': {
+                    // u:i
+                    this.dialStore.setKeyUp(data as Finger);
+                    break;
+                }
                 case 'k': {
-                    const v = +data;
-                    if (!Number.isNaN(v)) {
-                        // console.log(v);
-                        dial.updateKeys(v);
-                    }
+                    // const v = +data;
+                    // if (!Number.isNaN(v)) {
+                    //     // console.log(v);
+                    //     dial.updateKeys(data as Finger);
+                    // }
                     break;
                 }
                 case 's': {
-                    if (['homing', 'standby', 'holding', 'normal'].includes(data)) {
-                        dial.updateState(data as DialControllerState);
-                    }
+                    dial.updateState(data as DialControllerState);
                     break;
                 }
                 default: {

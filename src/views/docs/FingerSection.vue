@@ -1,13 +1,23 @@
 <template>
-    <p>WeiJun Dial 使用拇指、食指和中指</p>
+    <p>食指和中指开放给开发者实现功能，大拇指作为修饰键保留</p>
+    <p>请注意：进行按键操作前确保按住大拇指</p>
     <div>
-        <FingerHint context="doc-finger" finger="index" />
-        <FingerHint context="doc-finger" finger="middle" />
+        <FingerHint :pressed="key_index" finger="index" />
+        <FingerHint :pressed="key_middle" finger="middle" />
     </div>
 </template>
 
 <script setup lang="ts">
 import FingerHint from '@/components/FingerHint.vue';
+import { useDialContext } from '@/services/dialContext';
+import { dial } from '@/services/dialService';
+
+const { context } = defineProps<{ context: string }>();
+const { key_index, key_middle } = useDialContext(context, {
+    onmiddletap() {
+        dial.activateContext('interactive-docs');
+    },
+});
 </script>
 
 <style scoped>

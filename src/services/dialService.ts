@@ -4,6 +4,8 @@ import { dialAPI } from "./dialAPI";
 import { add_pc_keyboard_listeners, remove_pc_keyboard_listeners } from "./pc_keyboard_simulation";
 import _ from "lodash";
 import { EventBus } from "./eventbus";
+import type { Context } from "@/model/context";
+import { contextService } from "./contextService";
 
 
 interface KeyStatus {
@@ -72,12 +74,21 @@ const key_map: { [key: number]: { key: number, pos: number, thumb: boolean } } =
 export type DialControllerState = 'homing' | 'standby' | 'holding' | 'normal';
 
 class DialService {
-    contexts: { [ctx: string]: OnPositionChangedHandler } = {}
+    // 单击食指具有开关语义，切换视频的播放与暂停、子菜单的显示和隐藏等。
+    addContext(ctx: Context) {
+        contextService.addContext(ctx);
+
+        dial.contexts[ctx.name] = ctx;
+    }
+    activateContext(name: string) {
+        this.store?.setContext(name);
+        const ctx = dial.contexts[name];
+        if (!ctx) throw '上下文不存在';
+        dialAPI.setContext(ctx);
+    }
+    contexts: { [ctx: string]: Context } = {}
     updateValue(ctx: string, data: number) {
         const context = this.contexts[ctx];
-        if (context) {
-            context(data);
-        }
     }
     updateState(state: DialControllerState) {
         this.store?.updateState(state);
@@ -87,46 +98,46 @@ class DialService {
         key_index: false,
         key_middle: false
     };
-    updateKeys(k: number) {
-        for (let i = 0; i < 9; ++i) {
-            const prev_key_status: KeyStatus = _.cloneDeep(this.key_status);
+    // updateKeys(k: number) {
+    //     for (let i = 0; i < 9; ++i) {
+    //         const prev_key_status: KeyStatus = _.cloneDeep(this.key_status);
 
-            if ((k & (1 << i)) !== 0) {
-                if (!(i in key_map)) {
-                    const pos = this.physicalPos;
-                    const keyPos = ((pos + i / 9) % 1) * 360;
+    //         if ((k & (1 << i)) !== 0) {
+    //             if (!(i in key_map)) {
+    //                 const pos = this.physicalPos;
+    //                 const keyPos = ((pos + i / 9) % 1) * 360;
 
-                    const thumb = this.store!.key_num == 0 && keyPos >= 110 && keyPos <= 270;
-                    key_map[i] = { key: this.store!.key_num + 1, pos: keyPos, thumb };
+    //                 const thumb = this.store!.key_num == 0 && keyPos >= 110 && keyPos <= 270;
+    //                 key_map[i] = { key: this.store!.key_num + 1, pos: keyPos, thumb };
 
-                    if (thumb) {
-                        this.key_status.key_thumb = true;
-                        console.log('大拇指按下');
-                        this.store?.setKeyDown(0);
-                    } else {
-                        this.key_status.key_index = true;
-                        this.store?.setKeyDown(key_map[i].key);
-                    }
-                }
-            } else {
-                if (i in key_map) {
-                    const key = key_map[i];
-                    delete key_map[i];
+    //                 if (thumb) {
+    //                     this.key_status.key_thumb = true;
+    //                     console.log('大拇指按下');
+    //                     this.store?.setKeyDown(0);
+    //                 } else {
+    //                     this.key_status.key_index = true;
+    //                     this.store?.setKeyDown(key_map[i].key);
+    //                 }
+    //             }
+    //         } else {
+    //             if (i in key_map) {
+    //                 const key = key_map[i];
+    //                 delete key_map[i];
 
-                    if (key.thumb) {
-                        this.key_status.key_thumb = false;
-                        this.store?.setKeyUp(0);
-                    } else {
-                        this.key_status.key_index = false;
-                        this.store?.setKeyUp(key.key);
-                    }
-                }
-            }
+    //                 if (key.thumb) {
+    //                     this.key_status.key_thumb = false;
+    //                     this.store?.setKeyUp(0);
+    //                 } else {
+    //                     this.key_status.key_index = false;
+    //                     this.store?.setKeyUp(key.key);
+    //                 }
+    //             }
+    //         }
 
-            // 变更
-            this.handleKeyChanged(prev_key_status, this.key_status);
-        }
-    }
+    //         // 变更
+    //         this.handleKeyChanged(prev_key_status, this.key_status);
+    //     }
+    // }
 
     handleKeyChanged(prev: KeyStatus, now: KeyStatus) {
         if (prev.key_index && !now.key_index) {

@@ -2,12 +2,16 @@
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import HelloWorld from './components/HelloWorld.vue'
 import Footer from './components/Footer.vue'
+import { useDialStore } from './stores/dialStore';
+import { storeToRefs } from 'pinia';
+import { computed } from 'vue';
 
 const router = useRouter();
 
 function gohome() {
   router.push('/');
 }
+// 基于力反馈的智能旋钮控制器设计与实现
 </script>
 
 <template>
